@@ -1,0 +1,27 @@
+# Core Computer Vision & Numerical
+numpy>=1.24.0,<2.0.0
+opencv-python>=4.8.0
+Pillow>=10.0.0
+PyYAML>=6.0.1
+
+# Data Augmentation & Degradation Pipeline (Anggota 1)
+albumentations>=1.3.1
+scikit-image>=0.21.0
+
+# Object Detection (Anggota 2)
+ultralytics>=8.1.0
+
+# Super-Resolution & Deep Learning (Anggota 3)
+torch>=2.1.0
+torchvision>=0.16.0
+
+# Optical Character Recognition (Anggota 4)
+paddlepaddle>=2.6.0
+paddleocr>=2.7.3
+
+# Inference Acceleration & UI Demo (Anggota 5)
+onnx>=1.15.0
+onnxruntime>=1.17.0
+streamlit>=1.31.0
+pandas>=2.1.0
+tqdm>=4.66.0

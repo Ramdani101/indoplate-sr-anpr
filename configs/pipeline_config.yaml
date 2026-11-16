@@ -1,0 +1,37 @@
+# Konfigurasi Utama Pipeline IndoPlate-SR
+
+system:
+  device: "cuda"                # Pilihan: "cuda" (GPU NVIDIA) atau "cpu"
+  log_level: "INFO"
+
+detector:
+  model_path: "models/yolo/best_yolo.onnx"
+  input_size: [640, 640]
+  conf_threshold: 0.50
+  iou_threshold: 0.45
+  classes:
+    0: "plat_ice"
+    1: "plat_ev"
+  crop_padding_ratio: 0.05      # Tambahan 5% margin di sekitar bbox sebelum cropping
+  enable_perspective_warp: true
+
+super_resolution:
+  enabled: true
+  model_path: "models/sr/best_sr_x4.onnx"
+  scale_factor: 4               # 2 atau 4
+  conditional_sr:
+    enabled: false              # Set true jika SR hanya dijalankan pada plat kecil
+    min_width_threshold: 150    # Jalankan SR hanya jika lebar crop < 150 piksel
+
+ocr:
+  lang: "en"                    # Karakter alfanumerik standar untuk TNKB Indonesia
+  det_enabled: false            # False karena lokasi plat sudah di-crop oleh YOLO
+  rec_batch_num: 1
+  min_confidence: 0.60
+  tnkb_regex_pattern: "^[A-Z]{1,2}\\s?\\d{1,4}\\s?[A-Z]{1,3}$"
+
+ui_demo:
+  window_title: "IndoPlate-SR | Real-Time ANPR & EV Classification"
+  show_comparison_panel: true   # Menampilkan panel Raw vs Bicubic vs SR
+  save_logs_csv: true
+  output_log_path: "logs/detection_history.csv"

@@ -1,0 +1,30 @@
+# Python & Environment
+__pycache__/
+*.py[cod]
+venv/
+.env
+
+# Dataset Lokal (Gunakan Google Drive / Kaggle / Roboflow link di README)
+data/raw/*
+data/processed_yolo/*
+data/processed_sr/*
+!data/test_samples/
+
+# Output Training & Logs
+runs/
+weights/
+*.ckpt
+*.log
+wandb/
+
+# Bobot Model Besar (Gunakan GitHub Releases untuk distribusi antar anggota)
+models/**/*.pt
+models/**/*.pth
+models/**/*.onnx
+!models/**/README.md
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
