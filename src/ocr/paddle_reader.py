@@ -5,8 +5,5 @@ class PlateOCR:
         pass
 
     def read_plate(self, plate_img: np.ndarray) -> tuple[str, str, float]:
-        """
-        Input: plate_img BGR (uint8)
-        Output: (raw_text, cleaned_text, ocr_confidence)
-        """
-        raise NotImplementedError
+        # TODO (Anggota 4): Replace mock return with PP-OCRv4 + TNKB Regex
+        return ("B 1234 EV", "B 1234 EV", 0.96)

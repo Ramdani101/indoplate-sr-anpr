@@ -34,24 +34,26 @@ git checkout -b feat/yolo-detector origin/dev
 ```
 
 ### 2. Buat Virtual Environment & Install Dependencies
-```bash
-python -m venv venv
+> **Syarat Wajib:** Gunakan **Python 3.10 atau 3.11** (hindari Python 3.13+ karena `paddlepaddle`, `onnxruntime`, dan `pyyaml` belum memiliki *prebuilt wheel* yang stabil).
 
-# Aktifkan environment (Windows CMD/PowerShell):
-venv\Scripts\activate
-# Aktifkan environment (Linux/macOS):
+```bash
+# Windows (PowerShell):
+py -3.11 -m venv venv
+.\venv\Scripts\Activate.ps1
+
+# Linux/macOS:
+python3.11 -m venv venv
 source venv/bin/activate
 
 # Install seluruh library yang dibutuhkan:
 pip install -r requirements.txt
-```
-*(Catatan: Jika menggunakan GPU NVIDIA lokal, pastikan menginstal `onnxruntime-gpu` dan `paddlepaddle-gpu` yang sesuai dengan versi CUDA mesin masing-masing).*
 
 ### 3. Unduh Dataset & Bobot Model
 * **Dataset Utama & Pasangan LR-HR:** Unduh dari Google Drive Tim `[Tautan_GDrive_Tim]` dan ekstrak ke dalam folder `data/processed_yolo/` dan `data/processed_sr/`.
 * **Bobot Model Terlatih (`.onnx`):** Unduh dari menu **Releases** di halaman kanan repositori ini, lalu letakkan di `models/yolo/` dan `models/sr/`.
-
 ---
+
+(Catatan: Jika menggunakan GPU NVIDIA lokal, instal onnxruntime-gpu dan paddlepaddle-gpu sesuai versi CUDA mesin masing-masing).
 
 ## Pembagian Tugas & Branch Git
 
@@ -67,6 +69,7 @@ pip install -r requirements.txt
 1. **Dilarang keras** melakukan `git push` langsung ke `main` atau `dev`.
 2. Pastikan kode di dalam `src/` mematuhi format input/output pada *Interface Contract* (citra dalam format NumPy `uint8` **BGR**).
 3. Ajukan **Pull Request (PR)** dari *branch* fitur masing-masing menuju `dev`.
+
 
 ## Jalankan di komputer masing-masing anggota:
 git clone https://github.com/username-kamu/indoplate-sr-anpr.git
