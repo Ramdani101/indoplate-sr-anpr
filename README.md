@@ -67,3 +67,21 @@ pip install -r requirements.txt
 1. **Dilarang keras** melakukan `git push` langsung ke `main` atau `dev`.
 2. Pastikan kode di dalam `src/` mematuhi format input/output pada *Interface Contract* (citra dalam format NumPy `uint8` **BGR**).
 3. Ajukan **Pull Request (PR)** dari *branch* fitur masing-masing menuju `dev`.
+
+
+## Jalankan di komputer masing-masing anggota:
+git clone https://github.com/username-kamu/indoplate-sr-anpr.git
+cd indoplate-sr-anpr
+
+:: Buat branch sesuai peran (pilih salah satu sesuai tugas):
+:: Anggota 1:
+git checkout -b feat/data-pipeline origin/dev
+
+:: Anggota 2:
+git checkout -b feat/yolo-detector origin/dev
+
+:: Anggota 3:
+git checkout -b feat/sr-module origin/dev
+
+:: Anggota 4:
+git checkout -b feat/ocr-regex origin/dev
