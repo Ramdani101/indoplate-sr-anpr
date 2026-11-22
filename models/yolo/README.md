@@ -16,12 +16,13 @@ Model mendeteksi 2 kelas plat nomor:
 ---
 
 ## 2. Cara Menjalankan Pelatihan
-Jalankan skrip dari root repositori:
+Buka dan jalankan Jupyter Notebook dari root repositori:
 ```bash
-python scripts/train/train_yolo.py --data configs/dataset_plate.yaml --epochs 100 --batch 16 --imgsz 640
+jupyter notebook scripts/train/train_yolo.ipynb
 ```
-
-Parameter opsional:
-- `--device 0` (menggunakan GPU 0) atau `--device cpu`
-- `--no-export` (jika tidak ingin mengekspor ONNX secara otomatis)
-- `--patience 25` (patience untuk early stopping)
+Atau jalankan via VS Code / Jupyter Lab / Google Colab secara interaktif. Notebook mencakup alur lengkap:
+- Pengecekan CUDA GPU & environment.
+- Pelatihan transfer learning YOLOv8n dengan augmentasi terkalibrasi strip EV.
+- Evaluasi metrik (mAP@50 target > 0.90).
+- Visualisasi kurva pelatihan & confusion matrix.
+- Ekspor otomatis ke format ONNX (`models/yolo/best_yolo.onnx`).
