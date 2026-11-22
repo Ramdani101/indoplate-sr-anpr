@@ -1,0 +1,16 @@
+# Konfigurasi Dataset Deteksi Plat Nomor (YOLO Format)
+# Disiapkan oleh: Anggota 2 (Object Detection & Geometric Preprocessing Engineer)
+# Digunakan untuk melatih model YOLOv8n dengan 2 kelas (plat_ice vs plat_ev)
+
+# Path root dataset (relatif dari working directory atau path absolut)
+path: data/plate_detection
+
+# Relatif path ke folder gambar dari 'path' di atas
+train: images/train
+val: images/val
+test: images/test   # Opsional: digunakan untuk final benchmark
+
+# Pemetaan Kelas (Wajib sinkron dengan docs/pembagian_tugas.md & configs/pipeline_config.yaml)
+names:
+  0: plat_ice       # Plat kendaraan bermotor konvensional (Internal Combustion Engine)
+  1: plat_ev        # Plat kendaraan listrik (dengan strip aksen biru)
