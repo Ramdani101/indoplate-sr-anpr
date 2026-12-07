@@ -1,0 +1,17 @@
+# Konfigurasi Dataset Deteksi Plat Nomor (YOLO Format)
+# Disiapkan oleh: Anggota 2 (Object Detection & Geometric Preprocessing Engineer)
+# Digunakan untuk melatih model YOLOv8n dengan 2 kelas (plat_ice vs plat_ev)
+# Varian: KAGGLE (dataset publik "listrik-gerizt")
+
+# Path root dataset (path absolut di environment Kaggle)
+path: /kaggle/input/datasets/alisyava/listrik-gerizt/listrik+conven
+
+# Relatif path ke folder gambar dari 'path' di atas
+train: train
+val: valid
+test: test   # Opsional: digunakan untuk final benchmark
+
+# Pemetaan Kelas (Wajib sinkron dengan docs/pembagian_tugas.md & configs/pipeline_config.yaml)
+names:
+  0: plat_ice       # Plat kendaraan bermotor konvensional (Internal Combustion Engine)
+  1: plat_ev        # Plat kendaraan listrik (dengan strip aksen biru)

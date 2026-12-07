@@ -1,14 +1,15 @@
 # Konfigurasi Dataset Deteksi Plat Nomor (YOLO Format)
 # Disiapkan oleh: Anggota 2 (Object Detection & Geometric Preprocessing Engineer)
 # Digunakan untuk melatih model YOLOv8n dengan 2 kelas (plat_ice vs plat_ev)
+# Varian: DEFAULT (dataset lokal)
 
 # Path root dataset (relatif dari working directory atau path absolut)
-path: /kaggle/input/datasets/alisyava/listrik-gerizt/listrik+conven
+path: data/plate_detection
 
 # Relatif path ke folder gambar dari 'path' di atas
-train: train
-val: valid
-test: test   # Opsional: digunakan untuk final benchmark
+train: images/train
+val: images/val
+test: images/test   # Opsional: digunakan untuk final benchmark
 
 # Pemetaan Kelas (Wajib sinkron dengan docs/pembagian_tugas.md & configs/pipeline_config.yaml)
 names:

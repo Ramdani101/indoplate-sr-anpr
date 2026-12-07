@@ -8,13 +8,14 @@
 
 ## 1. Ringkasan Perubahan
 
-Menambahkan alur pelatihan YOLOv8n dalam bentuk Jupyter Notebook, memperbarui konfigurasi dataset ke dataset Kaggle yang dipakai saat pelatihan, dan mendokumentasikan artefak model di `models/yolo/`. Bobot hasil pelatihan (`best.pt` dan `best_yolo.onnx`) tidak di-commit ke Git karena di-ignore oleh `.gitignore`; sesuai panduan README, bobot didistribusikan melalui **GitHub Releases**.
+Menambahkan alur pelatihan YOLOv8n dalam bentuk Jupyter Notebook, menyediakan dua varian konfigurasi dataset (lokal/default dan Kaggle), dan mendokumentasikan artefak model di `models/yolo/`. Bobot hasil pelatihan (`best.pt` dan `best_yolo.onnx`) tidak di-commit ke Git karena di-ignore oleh `.gitignore`; sesuai panduan README, bobot didistribusikan melalui **GitHub Releases**.
 
 ## 2. Daftar File yang Berubah
 
 | File | Status | Keterangan |
 | :--- | :--- | :--- |
-| `configs/dataset_plate.yaml` | Diubah | `path` diarahkan ke dataset Kaggle; split diubah menjadi `train`, `valid`, `test`. |
+| `configs/dataset_plate.yaml` | Diubah | Varian **default/lokal**: `path: data/plate_detection`, split `images/train`, `images/val`, `images/test`. |
+| `configs/dataset_plate_kaggle.yaml` | Baru | Varian **Kaggle**: path absolut dataset Kaggle, split `train`, `valid`, `test`. |
 | `scripts/train/train_yolo.ipynb` | Baru | Notebook pelatihan *end-to-end* YOLOv8n (setup, training, evaluasi, ekspor ONNX). |
 | `scripts/train/train_yolo.py` | Dihapus | Digantikan sepenuhnya oleh notebook `train_yolo.ipynb`. |
 | `models/yolo/README.md` | Baru | Dokumentasi artefak model, pemetaan kelas, dan cara menjalankan pelatihan. |
@@ -22,13 +23,20 @@ Menambahkan alur pelatihan YOLOv8n dalam bentuk Jupyter Notebook, memperbarui ko
 
 ## 3. Detail Perubahan
 
-### 3.1 Konfigurasi Dataset (`configs/dataset_plate.yaml`)
-- `path` sekarang menunjuk ke dataset Kaggle: `/kaggle/input/datasets/alisyava/listrik-gerizt/listrik+conven`.
-- Split dataset disesuaikan dengan struktur dataset: `train: train`, `val: valid`, `test: test`.
-- Pemetaan kelas tetap 2 kelas:
-  - `0`: `plat_ice`
-  - `1`: `plat_ev`
-- **Catatan:** path ini bersifat absolut untuk environment Kaggle. Saat melatih secara lokal, ubah kembali ke `data/plate_detection` (atau path dataset lokal masing-masing).
+### 3.1 Konfigurasi Dataset
+
+Tersedia dua varian konfigurasi YAML dengan pemetaan kelas yang sama (`0: plat_ice`, `1: plat_ev`):
+
+| File | Kegunaan | Root path | Split |
+| :--- | :--- | :--- | :--- |
+| `configs/dataset_plate.yaml` | Default / pelatihan lokal | `data/plate_detection` | `images/train`, `images/val`, `images/test` |
+| `configs/dataset_plate_kaggle.yaml` | Pelatihan di Kaggle | `/kaggle/input/datasets/alisyava/listrik-gerizt/listrik+conven` | `train`, `valid`, `test` |
+
+Notebook `train_yolo.ipynb` secara default memuat `configs/dataset_plate.yaml`. Saat menjalankan di Kaggle, ubah satu baris di notebook menjadi:
+
+```python
+yaml_path = project_root / "configs" / "dataset_plate_kaggle.yaml"
+```
 
 ### 3.2 Notebook Pelatihan (`scripts/train/train_yolo.ipynb`)
 Notebook mencakup 10 tahap:
@@ -70,9 +78,10 @@ Letakkan kedua file di `models/yolo/` agar sesuai dengan path yang dipakai pipel
 
 ## 5. Verifikasi
 
-1. Cek konfigurasi dataset masih valid YAML:
+1. Cek kedua konfigurasi dataset masih valid YAML:
    ```bash
    python -c "import yaml; print(yaml.safe_load(open('configs/dataset_plate.yaml')))"
+   python -c "import yaml; print(yaml.safe_load(open('configs/dataset_plate_kaggle.yaml')))"
    ```
 2. Buka dan jalankan notebook:
    ```bash
