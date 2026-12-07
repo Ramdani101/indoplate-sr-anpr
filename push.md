@@ -51,6 +51,7 @@ Bobot model dipublikasikan melalui GitHub Releases (bukan commit Git):
 
 - **Tag:** `v0.1.0-yolo`
 - **Judul:** Model Detektor YOLOv8n v0.1.0 (`plat_ice` & `plat_ev`)
+- **URL:** <https://github.com/Ramdani101/indoplate-sr-anpr/releases/tag/v0.1.0-yolo>
 
 | Aset | Ukuran | SHA-256 |
 | :--- | ---: | :--- |
