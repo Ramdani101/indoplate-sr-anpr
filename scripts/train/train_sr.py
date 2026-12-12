@@ -121,7 +121,7 @@ def export_onnx(model, path):
         model, dummy, str(path),
         input_names=["input"], output_names=["output"],
         dynamic_axes={"input": {0: "n", 2: "h", 3: "w"}, "output": {0: "n", 2: "H", 3: "W"}},
-        opset_version=17, external_data=False, external_data=False,
+        opset_version=17, external_data=False,
     )
     print(f"ONNX tersimpan: {path}")
 
@@ -135,7 +135,6 @@ def main():
     ap.add_argument("--batch", type=int, default=32)
     ap.add_argument("--epochs", type=int, default=50)
     ap.add_argument("--lr", type=float, default=1e-3)
-    ap.add_argument("--ch", type=int, default=64, help="lebar model")
     ap.add_argument("--ch", type=int, default=64, help="lebar model")
     ap.add_argument("--edge_w", type=float, default=0.1, help="bobot loss tepi")
     args = ap.parse_args()
