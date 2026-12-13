@@ -7,9 +7,9 @@
 path: data/plate_detection
 
 # Relatif path ke folder gambar dari 'path' di atas
-train: images/train
-val: images/val
-test: images/test   # Opsional: digunakan untuk final benchmark
+train: train/images
+val: val/images
+test: test/images   # Opsional: digunakan untuk final benchmark
 
 # Pemetaan Kelas (Wajib sinkron dengan docs/pembagian_tugas.md & configs/pipeline_config.yaml)
 names:

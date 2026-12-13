@@ -4,7 +4,7 @@
 # Varian: KAGGLE (dataset publik "listrik-gerizt")
 
 # Path root dataset (path absolut di environment Kaggle)
-path: /kaggle/input/datasets/alisyava/listrik-gerizt/listrik+conven
+path: /kaggle/input/datasets/alisyava/plate-detection/plate_detection
 
 # Relatif path ke folder gambar dari 'path' di atas
 train: train
