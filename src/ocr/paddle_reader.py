@@ -1,3 +1,4 @@
+import cv2
 import os
 import re
 import numpy as np
@@ -14,10 +15,13 @@ class PlateOCR:
         # Matikan MKL-DNN/oneDNN untuk menghindari bug PIR di PaddlePaddle 3.3.x Windows
         try:
             self.ocr = PaddleOCR(
+                text_detection_model_name="PP-OCRv4_mobile_det",
+                text_recognition_model_name="PP-OCRv4_mobile_rec",
                 use_doc_orientation_classify=False,
                 use_doc_unwarping=False,
                 use_textline_orientation=False,
                 enable_mkldnn=False,
+                cpu_threads=4,
                 lang="en",
             )
         except TypeError:
@@ -31,6 +35,11 @@ class PlateOCR:
         """
         if plate_img is None or plate_img.size == 0:
             return ("", "", 0.0)
+
+        h, w = plate_img.shape[:2]
+        if h > 96:
+            scale = 96.0 / h
+            plate_img = cv2.resize(plate_img, (max(32, int(w * scale)), 96), interpolation=cv2.INTER_AREA)
 
         results = self.ocr.predict(plate_img)
         if not results:
