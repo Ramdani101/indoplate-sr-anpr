@@ -15,8 +15,8 @@ Algoritma pelurusan sudut pada `deskew_plate`:
        ada putihnya, kembali cek tanpa pergeseran `y`. Jika keduanya tetap ada putih
        (`wc > 0`), jadikan kotak baru sebagai acuan; jika keduanya kosong (`wc == 0`),
        kotak sebelumnya otomatis menjadi kotak edge.
-     - Dari kotak matriks edge tersebut, cari piksel putih teratas untuk titik atas dan
-       piksel putih terbawah untuk titik bawah sebagai koordinat sudut.
+     - Dari kotak matriks edge tersebut, cari piksel putih yang paling jauh dari pusat
+       gambar sebagai koordinat sudut.
      - Pilih sudut dengan jumlah piksel putih terbanyak sebagai **Sudut 1** dan sudut diagonal
        berseberangannya sebagai **Sudut 2**.
   4. Buat kotak skew awal terbesar dari 2 titik temu (`x_left..x_right`, `y_top..y_bot`),
@@ -94,7 +94,18 @@ def _order_points(pts: np.ndarray) -> np.ndarray:
         arr.tolist(),
         key=lambda p: float(np.arctan2(p[1] - cy, p[0] - cx)),
     )
-    tl_idx = min(range(4), key=lambda i: (cw[i][1], cw[i][0]))
+
+    def _edge_len(i: int) -> float:
+        p1, p2 = cw[i], cw[(i + 1) % 4]
+        return float(np.hypot(p2[0] - p1[0], p2[1] - p1[1]))
+
+    pair0 = _edge_len(0) + _edge_len(2)
+    pair1 = _edge_len(1) + _edge_len(3)
+    if abs(pair0 - pair1) > 1e-3:
+        cand = (0, 2) if pair0 > pair1 else (1, 3)
+        tl_idx = min(cand, key=lambda i: (cw[i][1] + cw[(i + 1) % 4][1], cw[i][0]))
+    else:
+        tl_idx = min(range(4), key=lambda i: (cw[i][1], cw[i][0]))
     ordered = cw[tl_idx:] + cw[:tl_idx]
     return np.array(ordered, dtype=np.float32)
 
@@ -240,7 +251,7 @@ def _get_snap_matrix_bounds(
 def _pick_edge_white_pixel(
     bw: np.ndarray, idx: int, bounds: tuple[int, int, int, int]
 ) -> tuple[int, int]:
-    """Cari piksel putih teratas (untuk titik atas) atau terbawah (untuk titik bawah) di dalam kotak."""
+    """Cari piksel putih yang paling jauh dari pusat gambar di dalam kotak."""
     bx0, by0, bx1, by1 = bounds
     patch = bw[by0 : by1 + 1, bx0 : bx1 + 1]
     ys, xs = np.where(patch == 255)
@@ -249,14 +260,18 @@ def _pick_edge_white_pixel(
         ey = by0 if idx in (0, 1) else by1
         return ex, ey
 
+    h, w = bw.shape[:2]
+    cx = (w - 1) / 2.0
+    cy = (h - 1) / 2.0
     pts = [(int(bx0 + dx), int(by0 + dy)) for dy, dx in zip(ys, xs)]
-    if idx == 0:
-        return min(pts, key=lambda p: (p[1], p[0]))
-    if idx == 1:
-        return min(pts, key=lambda p: (p[1], -p[0]))
-    if idx == 2:
-        return max(pts, key=lambda p: (p[1], p[0]))
-    return max(pts, key=lambda p: (p[1], -p[0]))
+    return max(
+        pts,
+        key=lambda p: (
+            (p[0] - cx) ** 2 + (p[1] - cy) ** 2,
+            p[0] if idx in (1, 2) else -p[0],
+            -p[1] if idx in (0, 1) else p[1],
+        ),
+    )
 
 
 def _anchor_matrix_top_corner(
@@ -446,7 +461,7 @@ def _validate_quad_candidate(
     h: int,
     span_y: int,
 ) -> dict[str, Any] | None:
-    """Validasi geometri 4 sudut plat (lebar, tinggi sisi vertikal, dan keseimbangan sudut)."""
+    """Validasi geometri 4 sudut plat (lebar dan tinggi sisi vertikal)."""
     raw_quad = np.array([corner_map[i] for i in range(4)], dtype=np.float32)
     rect = _order_points(raw_quad)
     dims = _validate_plate_geometry(rect, w, h)
@@ -460,11 +475,6 @@ def _validate_quad_candidate(
         return None
 
     angles = _compute_corner_angles(rect)
-    if any(ang < 65.0 or ang > 115.0 for ang in angles):
-        return None
-    if abs(angles[0] - angles[2]) > 14.0 or abs(angles[1] - angles[3]) > 14.0:
-        return None
-
     return {
         "method": "deformable_dtm",
         "rect": rect,
@@ -658,6 +668,90 @@ def _search_fourth_corner_routes(
     return dir_candidates[0][1]
 
 
+def _search_corner_sideways_outer(
+    bw: np.ndarray,
+    init_rect: dict[int, np.ndarray],
+    idx: int,
+    fixed_map: dict[int, np.ndarray],
+    anchor_map: dict[int, np.ndarray],
+    x_left: int,
+    x_right: int,
+    span_y: int,
+    matrix_size: int,
+) -> dict[str, Any] | None:
+    """Geser sudut ke putih terluar memakai logika geser samping (`_snap_edge_sideways`)."""
+    h, w = bw.shape[:2]
+    sx = int(round(init_rect[idx][0]))
+    sy = int(round(init_rect[idx][1]))
+    b0 = _get_matrix_bounds(w, h, sx, sy, matrix_size)
+    bx0, by0, bx1, by1 = b0
+    wc0 = int(np.count_nonzero(bw[by0 : by1 + 1, bx0 : bx1 + 1] == 255))
+
+    min_dim = min(w, h)
+    fixed_pts = list(fixed_map.values())
+    seed_x, seed_y, seed_box = sx, sy, b0
+
+    # Jika kotak awal di sudut init_rect masih kosong gelap (plat miring/skew),
+    # cari sentuhan putih pertama ke dalam secara bertahap sebelum geser ke putih terluar.
+    if wc0 == 0:
+        x_in = 1 if idx in (0, 3) else -1
+        y_in = 1 if idx in (0, 1) else -1
+        max_dx = max(2, min((x_right - x_left) // 2, int(round(0.25 * (x_right - x_left)))))
+        max_dy = max(2, min(h // 3, int(round(0.35 * span_y))))
+        found_seed = False
+        for dist in range(1, max_dx + max_dy + 1):
+            for dy in range(0, min(dist, max_dy) + 1):
+                dx = dist - dy
+                if dx > max_dx:
+                    continue
+                px = sx + x_in * dx
+                py = sy + y_in * dy
+                if px < 0 or px >= w or py < 0 or py >= h:
+                    continue
+                bb = _get_matrix_bounds(w, h, px, py, matrix_size)
+                rx0, ry0, rx1, ry1 = bb
+                if np.any(bw[ry0 : ry1 + 1, rx0 : rx1 + 1] == 255):
+                    cand_pt = np.array([px, py], dtype=np.float32)
+                    if any(float(np.linalg.norm(cand_pt - fp)) < 0.30 * min_dim for fp in fixed_pts):
+                        continue
+                    seed_x, seed_y, seed_box = px, py, bb
+                    found_seed = True
+                    break
+            if found_seed:
+                break
+        if not found_seed:
+            return None
+
+    ex, ey, snap_bounds = _snap_edge_sideways(
+        bw, idx, seed_x, seed_y, snap_size=matrix_size, start_box=seed_box
+    )
+    pt = np.array([ex, ey], dtype=np.float32)
+    if any(float(np.linalg.norm(pt - fp)) < 0.30 * min_dim for fp in fixed_pts):
+        return None
+    geom = _validate_quad_candidate({**fixed_map, **anchor_map, idx: pt}, w, h, span_y)
+    if geom is None:
+        return None
+
+    sbx0, sby0, sbx1, sby1 = snap_bounds
+    wc_final = int(np.count_nonzero(bw[sby0 : sby1 + 1, sbx0 : sbx1 + 1] == 255))
+    return {
+        "score": (wc_final, -(abs(ex - sx) + abs(ey - sy))),
+        "idx": idx,
+        "pt": pt,
+        "dx": abs(ex - sx),
+        "dy": ey - sy,
+        "sx": sx,
+        "sy": sy,
+        "px": ex,
+        "py": ey,
+        "stop_box": snap_bounds,
+        "snap_box": snap_bounds,
+        "white_count": wc_final,
+        "white_increase": max(0, wc_final - wc0),
+        "geom": geom,
+    }
+
+
 def _search_third_and_fourth_corners_xy(
     bw: np.ndarray,
     init_rect: dict[int, np.ndarray],
@@ -667,7 +761,7 @@ def _search_third_and_fourth_corners_xy(
     pt2: np.ndarray,
     matrix_size: int,
 ) -> tuple[dict[str, Any], dict[str, Any]] | None:
-    """Cari sudut ke-3 lalu sudut ke-4 (geser ke samping dengan 3 rute atas/lurus/bawah)."""
+    """Cari sudut ke-3 lalu sudut ke-4 dengan logika geser samping ke putih terluar."""
     x_left = int(round(init_rect[0][0]))
     x_right = int(round(init_rect[1][0]))
     span_y = max(1, int(round(init_rect[3][1] - init_rect[0][1])))
@@ -682,10 +776,9 @@ def _search_third_and_fourth_corners_xy(
     )
 
     fixed_12 = {idx1: pt1, idx2: pt2}
-    c3_candidates: list[dict[str, Any]] = []
     for i3 in remaining:
         i4 = [i for i in remaining if i != i3][0]
-        res3 = _search_remaining_corner_xy(
+        p3 = _search_corner_sideways_outer(
             bw,
             init_rect,
             i3,
@@ -696,18 +789,14 @@ def _search_third_and_fourth_corners_xy(
             span_y,
             matrix_size,
         )
-        if res3 is not None:
-            c3_candidates.append(res3)
-
-    c3_candidates.sort(key=lambda item: item["score"], reverse=True)
-    for p3 in c3_candidates:
-        i3 = p3["idx"]
-        i4 = [i for i in remaining if i != i3][0]
-        p4 = _search_fourth_corner_routes(
+        if p3 is None:
+            continue
+        p4 = _search_corner_sideways_outer(
             bw,
             init_rect,
             i4,
             {idx1: pt1, idx2: pt2, i3: p3["pt"]},
+            {},
             x_left,
             x_right,
             span_y,
@@ -827,8 +916,10 @@ def _run_dtm_with_matrix_size(
                 "white_count": item["white_count"],
                 "white_increase": item["white_increase"],
                 "init_box": _get_matrix_bounds(w, h, sx, sy, matrix_size),
-                "stop_box": _get_matrix_bounds(w, h, item["px"], item["py"], matrix_size),
+                "stop_box": item.get("stop_box") or _get_matrix_bounds(w, h, item["px"], item["py"], matrix_size),
             }
+            if "snap_box" in item:
+                box_entry["snap_box"] = item["snap_box"]
             if "route_pts" in item:
                 box_entry["route_pts"] = item["route_pts"]
             meta["matrix_boxes"][key] = box_entry
