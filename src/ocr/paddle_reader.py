@@ -12,7 +12,6 @@ from src.ocr.tnkb_regex import clean_tnkb_text
 
 class PlateOCR:
     def __init__(self):
-        # Matikan MKL-DNN/oneDNN untuk menghindari bug PIR di PaddlePaddle 3.3.x Windows
         try:
             self.ocr = PaddleOCR(
                 text_detection_model_name="PP-OCRv4_mobile_det",

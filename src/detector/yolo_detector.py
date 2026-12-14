@@ -1,7 +1,6 @@
 import cv2
 import numpy as np
 import onnxruntime as ort
-
 from src.detector.perspective_warp import crop_and_warp_plate
 
 

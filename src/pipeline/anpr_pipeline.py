@@ -22,6 +22,7 @@ class ANPRPipeline:
             input_size=tuple(det_cfg.get("input_size", [640, 640])),
             crop_padding_ratio=det_cfg.get("crop_padding_ratio", 0.05),
             classes=det_cfg.get("classes", {0: "plat_ice", 1: "plat_ev"}),
+            enable_perspective_warp=det_cfg.get("enable_perspective_warp", True),
         )
         self.sr_enabled = sr_cfg["enabled"]
         self.scale_factor = sr_cfg["scale_factor"]
