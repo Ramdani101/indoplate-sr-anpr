@@ -2,6 +2,8 @@ import cv2
 import numpy as np
 import onnxruntime as ort
 
+from src.detector.perspective_warp import crop_and_warp_plate
+
 
 class PlateDetector:
     def __init__(
@@ -12,6 +14,7 @@ class PlateDetector:
         input_size: tuple[int, int] = (640, 640),
         crop_padding_ratio: float = 0.05,
         classes: dict[int, str] | None = None,
+        enable_perspective_warp: bool = True,
     ):
         self.model_path = model_path
         self.conf_threshold = conf_threshold
@@ -19,6 +22,7 @@ class PlateDetector:
         self.input_size = tuple(input_size)
         self.crop_padding_ratio = crop_padding_ratio
         self.classes = classes or {0: "plat_ice", 1: "plat_ev"}
+        self.enable_perspective_warp = enable_perspective_warp
 
         sess_opts = ort.SessionOptions()
         sess_opts.intra_op_num_threads = 4
@@ -118,15 +122,13 @@ class PlateDetector:
             if bw <= 4 or bh <= 4:
                 continue
 
-            # Apply crop padding ratio (5% margin) for cleaner SR/OCR edges
-            pad_x = int(bw * self.crop_padding_ratio)
-            pad_y = int(bh * self.crop_padding_ratio)
-            cx1 = max(0, x1 - pad_x)
-            cy1 = max(0, y1 - pad_y)
-            cx2 = min(orig_w, x2 + pad_x)
-            cy2 = min(orig_h, y2 + pad_y)
-
-            cropped = frame[cy1:cy2, cx1:cx2].copy()
+            # Apply crop padding ratio (5% margin) and perspective warp for cleaner SR/OCR edges
+            cropped = crop_and_warp_plate(
+                frame,
+                [x1, y1, x2, y2],
+                pad_ratio=self.crop_padding_ratio,
+                enable_warp=self.enable_perspective_warp,
+            )
             if cropped.size == 0:
                 continue
 
