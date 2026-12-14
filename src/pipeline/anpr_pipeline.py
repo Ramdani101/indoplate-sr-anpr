@@ -18,6 +18,11 @@ class ANPRPipeline:
         self.detector = PlateDetector(
             model_path=det_cfg["model_path"],
             conf_threshold=det_cfg["conf_threshold"],
+            iou_threshold=det_cfg.get("iou_threshold", 0.45),
+            input_size=tuple(det_cfg.get("input_size", [640, 640])),
+            crop_padding_ratio=det_cfg.get("crop_padding_ratio", 0.05),
+            classes=det_cfg.get("classes", {0: "plat_ice", 1: "plat_ev"}),
+            enable_perspective_warp=det_cfg.get("enable_perspective_warp", True),
         )
         self.sr_enabled = sr_cfg["enabled"]
         self.scale_factor = sr_cfg["scale_factor"]
@@ -27,6 +32,8 @@ class ANPRPipeline:
         self.sr_model = PlateSuperResolution(
             model_path=sr_cfg["model_path"],
             scale=self.scale_factor,
+            conditional=self.cond_sr,
+            min_width=self.min_width,
         )
         self.ocr = PlateOCR()
 
@@ -42,6 +49,11 @@ class ANPRPipeline:
         for det in detections:
             raw_crop = det["cropped_plate"]
             h, w = raw_crop.shape[:2]
+
+            if w > 140:
+                scale_norm = 120.0 / w
+                raw_crop = cv2.resize(raw_crop, (120, max(24, int(h * scale_norm))), interpolation=cv2.INTER_AREA)
+                h, w = raw_crop.shape[:2]
 
             # Generate Bicubic upscale baseline for visual comparison panel[cite: 1]
             bicubic_crop = cv2.resize(
