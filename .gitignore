@@ -8,7 +8,11 @@ venv/
 data/raw/*
 data/processed_yolo/*
 data/processed_sr/*
+data/plate_detection/*
 !data/test_samples/
+
+# Folder Pengetesan (Lokal)
+tests/
 
 # Output Training & Logs
 runs/

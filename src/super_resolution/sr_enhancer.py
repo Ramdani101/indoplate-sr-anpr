@@ -29,6 +29,14 @@ class PlateSuperResolution:
         self.session = ort.InferenceSession(str(model_path), providers=providers)
         self.input_names = [i.name for i in self.session.get_inputs()]
 
+        sess_opts = ort.SessionOptions()
+        sess_opts.intra_op_num_threads = 4
+        sess_opts.inter_op_num_threads = 1
+        sess_opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+        self.session = ort.InferenceSession(
+                str(model_path), sess_options=sess_opts, providers=providers
+            )
+
     def enhance(self, cropped_plate: np.ndarray) -> np.ndarray:
         """Naikkan resolusi crop plat (H, W, 3) -> (H*scale, W*scale, 3)."""
         if cropped_plate is None or cropped_plate.size == 0:
